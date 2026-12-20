@@ -204,7 +204,7 @@ body::after{content:"";position:fixed;inset:0;pointer-events:none;z-index:999;op
 .tl .pulse{position:absolute;left:-1px;width:5px;height:60px;border-radius:5px;background:linear-gradient(var(--a),transparent);filter:drop-shadow(0 0 6px var(--a));animation:fall 3.2s linear infinite}
 @keyframes fall{from{top:0}to{top:100%}}
 @media (prefers-reduced-motion:reduce){.ringwrap::before,.tl .pulse,.job::after{animation:none}}
-#pm{position:fixed;inset:0;z-index:1000;display:grid;place-items:center;padding:18px;background:rgba(5,4,8,.6);backdrop-filter:blur(8px);opacity:0;transition:opacity .25s}
+#pm[hidden]{display:none!important}#pm{position:fixed;inset:0;z-index:1000;display:grid;place-items:center;padding:18px;background:rgba(5,4,8,.6);backdrop-filter:blur(8px);opacity:0;transition:opacity .25s}
 #pm.on{opacity:1}
 .pmbox{position:relative;width:min(720px,100%);max-height:86vh;overflow:auto;border-radius:20px;border:1px solid var(--a);background:var(--bg);box-shadow:0 0 0 1px rgba(0,0,0,.3),0 30px 90px -20px var(--a);transform:translateY(24px) scale(.96) rotateX(8deg);transition:transform .35s cubic-bezier(.2,.9,.3,1.2)}
 #pm.on .pmbox{transform:none}
@@ -320,7 +320,7 @@ body::after{content:"";position:fixed;inset:0;pointer-events:none;z-index:999;op
 <h2>Let’s build something that ships.</h2>
 <p class="lead" style="margin:0 auto">Open to AI, backend and full-stack roles in Jordan, the Gulf and worldwide, with relocation available once a visa is arranged.</p>
 <div class="btns">
-<a class="btn p" href="mailto:eyadharb224@gmail.com">eyadharb224@gmail.com</a>
+<a class="btn p" href="mailto:eyadharb224@gmail.com" target="_blank" rel="noopener">eyadharb224@gmail.com</a>
 <a class="btn" href="tel:+962796231683">+962 796 231 683</a>
 <a class="btn" href="https://linkedin.com/in/eyad-harb-a22153298" target="_blank" rel="noopener">LinkedIn</a>
 <a class="btn" href="https://github.com/EyadH01" target="_blank" rel="noopener">GitHub</a>
