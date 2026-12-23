@@ -8,7 +8,9 @@ Personal portfolio of Eyad Harb, Backend & AI Engineer.
 
 **Live:** https://eyadh01.github.io/
 
-<!-- TODO: add screenshot -->
+[![Eyado command center](images/eyado-network.webp)](https://eyadh01.github.io/eyado/)
+
+**Project demo:** [Eyado command center](https://eyadh01.github.io/eyado/), running in the browser with sample data.
 
 ## Overview
 
