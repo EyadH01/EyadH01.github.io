@@ -157,6 +157,11 @@
     if (body.do === "list") return { jobs: [...jobs.values()].reverse().map(({ log, open, waiting, ...facts }) => facts), projects: ["platform", "eyado-agent", "abilityhire"].map((name) => ({ name, path: `~/projects/${name}` })) };
     const one = jobs.get(body.id) || refuse("That task is gone");
     if (body.do === "read") return { state: one.state, log: one.log.slice(body.since || 0), next: one.log.length, open: one.open, live: "", now: "" };
+    if (body.do === "preview") {
+      if (one.state !== "answered") return { state: "none" };
+      const page = `<!DOCTYPE html><html dir="rtl" lang="ar"><meta charset="utf-8"><style>body{margin:0;font:18px/1.7 system-ui,sans-serif;color:#17324d;background:#f3f8fc}header{padding:44px 7vw;background:#17324d;color:#fff}h1{margin:0;font-size:38px}main{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:16px;padding:32px 7vw}section{padding:20px;background:#fff;border-radius:14px}b{display:block;font-size:30px}</style><header><h1>نتيجة للمثال</h1>هون بتطلع النتيجة شغالة على اللابتوب</header><main><section>طلبات اليوم<b>24</b></section><section>بانتظار التجهيز<b>5</b></section><section>المبيعات<b>186 د.أ</b></section></main></html>`;
+      return { state: "ready", framed: true, kind: "app", shape: "wide", key: one.id, url: `data:text/html;charset=utf-8,${encodeURIComponent(page)}` };
+    }
     if (body.do === "permit") one.waiting?.(body.answer);
     if (body.do === "stop") {
       one.state = "stopped";

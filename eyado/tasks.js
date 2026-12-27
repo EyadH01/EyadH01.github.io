@@ -80,11 +80,108 @@ function studioForm({ element, button, send, toast, sections, started }) {
     cards,
     element(
       "p",
-      "Without a department, Eyado chooses one. The code opens in VS Code, and GitHub comes after you have seen the result.",
+      "Without a department, Eyado chooses one. You see the design here first, and then the result running. Nothing is pushed.",
       "hint",
     ),
   );
   return made;
+}
+
+// What the studio builds, beside the words: the design while the team works, and the running result after it.
+function preview({ element, button, toast, ask, tell }) {
+  const box = element("div", "", "preview"),
+    bar = element("div", "", "preview-bar"),
+    stage = element("div", "", "preview-stage"),
+    words = element("div", "", "preview-words"),
+    frame = document.createElement("iframe");
+  let now = {},
+    shape = "",
+    drawn = "",
+    looked = 0;
+  frame.title = "Preview";
+  frame.setAttribute(
+    "sandbox",
+    "allow-scripts allow-same-origin allow-forms allow-modals allow-popups allow-downloads",
+  );
+  const act = (action) => ask(action).then(show, (error) => toast(error.message));
+  const wide = button("Wide screen", "plain", () => {
+      shape = "wide";
+      show(now);
+    }),
+    phone = button("Phone", "plain", () => {
+      shape = "phone";
+      show(now);
+    });
+  const name = element("b", "Preview"),
+    again = button("Start again", "plain", () => act("start")),
+    away = button("In its own window", "plain", () => window.open(now.url, "_blank")),
+    stop = button("Stop", "plain", () => act("stop"));
+  bar.append(name, wide, phone, again, away, stop);
+  stage.append(frame, words);
+  box.append(bar, stage);
+  const TOLD = {
+    none: ["The design shows up here in the first minutes"],
+    ask: ["The result is ready to start. Its start file uses more than usual, so it waits for you", "Show it"],
+    stopped: ["The preview is stopped", "Show it"],
+    starting: ["Starting it. The first time installs what it needs"],
+    failed: ["It did not start", "Let the agent fix it"],
+    window: ["This one does not show inside another page, so it opened in a window of its own", "Open it again"],
+  };
+  function show(fresh) {
+    now = fresh;
+    const as = shape || now.shape || "wide",
+      open = now.state === "ready" && now.framed,
+      state = now.state === "ready" ? "window" : now.state;
+    stage.dataset.shape = as;
+    wide.setAttribute("aria-pressed", as === "wide");
+    phone.setAttribute("aria-pressed", as === "phone");
+    name.textContent = open && now.kind === "design" ? "The design" : open ? "The result" : "Preview";
+    away.hidden = now.state !== "ready";
+    stop.hidden = !["ready", "starting"].includes(now.state);
+    again.hidden = !["ready", "failed"].includes(now.state);
+    frame.hidden = !open;
+    words.hidden = open;
+    if (open && drawn !== now.key + now.url) {
+      drawn = now.key + now.url;
+      frame.src = now.url;
+    }
+    if (!open) {
+      const [text, press] = TOLD[state] || TOLD.none,
+        same = `${state}${now.log || ""}`;
+      if (words.dataset.same === same) return;
+      if (drawn) {
+        drawn = "";
+        frame.removeAttribute("src");
+      }
+      words.dataset.same = same;
+      words.replaceChildren(
+        element("p", text),
+        ...(press
+          ? [
+              button(press, "main", () =>
+                state === "window"
+                  ? window.open(now.url, "_blank")
+                  : state === "failed"
+                    ? tell(
+                        `run.sh did not start in the preview. Find the cause, mend it and test it again. This is what it said:\n\n${now.log}`,
+                      ).catch((error) => toast(error.message))
+                    : act("start"),
+              ),
+            ]
+          : []),
+        ...(now.log ? [element("pre", now.log)] : []),
+      );
+    }
+  }
+  show({ state: "none" });
+  return {
+    box,
+    look() {
+      if (Date.now() - looked < 1500) return;
+      looked = Date.now();
+      ask("look").then(show, () => {});
+    },
+  };
 }
 
 export function setupTasks({ element, post, toast, markdown, copyButton }) {
@@ -371,8 +468,7 @@ export function setupTasks({ element, post, toast, markdown, copyButton }) {
         ask = (what) => send({ do: what, id: chosen });
       after.hidden = true;
       after.append(
-        element("span", "See the result, then publish it"),
-        button("Run", "main", () => ask("run").catch((error) => toast(error.message))),
+        element("span", "Write below what you want to change, or take it further"),
         button("VS Code", "plain", () => ask("code").catch((error) => toast(error.message))),
         button("Antigravity", "plain", () => ask("antigravity").catch((error) => toast(error.message))),
         button("GitHub (private)", "plain", async () => {
@@ -385,9 +481,22 @@ export function setupTasks({ element, post, toast, markdown, copyButton }) {
           }
         }),
       );
-      detail.replaceChildren(bar, log, ready, after, pasted.shown, reply);
+      const seen = job?.studio
+          ? preview({
+              element,
+              button,
+              toast,
+              ask: (action) => send({ do: "preview", id: job.id, action }),
+              tell: (text) => send({ do: "tell", id: job.id, text }).then(refresh),
+            })
+          : null,
+        side = element("div", "", "work");
+      side.append(log, ready, after, pasted.shown, reply);
+      detail.classList.toggle("with-preview", Boolean(seen));
+      detail.replaceChildren(bar, side, ...(seen ? [seen.box] : []));
       log.append(live, now);
       view = {
+        seen,
         log,
         live,
         now,
@@ -518,7 +627,15 @@ export function setupTasks({ element, post, toast, markdown, copyButton }) {
         .map((line) => element("span", `${line}\n`, /^\+ /.test(line) ? "added" : /^- /.test(line) ? "removed" : ""));
 
     function line(entry, open) {
-      if (entry.kind === "you") return auto(element("p", entry.text, "question"));
+      if (entry.kind === "you")
+        return auto(
+          element(
+            "p",
+            (view.studio && entry.text.match(/\nWhat he wants:\n([^]*?)\n\nWhat the department knows:/)?.[1]) ||
+              entry.text,
+            "question",
+          ),
+        );
       if (entry.kind === "says") {
         const box = element("div", "", "answer");
         box.append(markdown(entry.text));
@@ -597,6 +714,7 @@ export function setupTasks({ element, post, toast, markdown, copyButton }) {
           view.after.hidden = !(view.studio && now.state === "answered");
           view.ready.hidden = !(view.writes && now.state === "answered" && view.said.length > 600);
           view.go.disabled = now.state === "waiting";
+          view.seen?.look();
         }
       } catch (error) {
         if (alive && view) view.state.textContent = error.message;

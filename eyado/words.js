@@ -637,6 +637,27 @@ const WORDS = {
   "CV, jobs, scholarships, interviews, dates": "سيرة ذاتية ووظائف ومنح ومقابلات ومواعيد",
   "Customers, offers, accounting and messages": "زباين وعروض ومحاسبة ورسائل",
   "Design, writing, video, voice and marketing": "تصميم وكتابة وفيديو وصوت وتسويق",
+  // The preview of the studio
+  "Without a department, Eyado chooses one. You see the design here first, and then the result running. Nothing is pushed.":
+    "إذا ما اخترت قسم، إيادو بيختار. التصميم بيطلع هون أول، وبعده النتيجة شغالة. وما بينرفع إشي.",
+  "Write below what you want to change, or take it further": "اكتب تحت شو بدك تغيّر، أو كمّل فيه",
+  "Wide screen": "شاشة كبيرة",
+  Phone: "تلفون",
+  Preview: "المعاينة",
+  "The design": "التصميم",
+  "The result": "النتيجة",
+  "In its own window": "بشباك لحالها",
+  "The design shows up here in the first minutes": "التصميم بيطلع هون بأول دقايق",
+  "The result is ready to start. Its start file uses more than usual, so it waits for you":
+    "النتيجة جاهزة للتشغيل. ملف التشغيل بيستعمل أكثر من العادي، فبستناك",
+  "Show it": "اعرضها",
+  "The preview is stopped": "المعاينة واقفة",
+  "Starting it. The first time installs what it needs": "بشغّلها. أول مرة بنزّل اللي بتحتاجه",
+  "It did not start": "ما اشتغلت",
+  "Let the agent fix it": "خلّي الـ agent يصلحها",
+  "This one does not show inside another page, so it opened in a window of its own":
+    "هاي ما بتنعرض جوّا صفحة ثانية، فانفتحت بشباك لحالها",
+  "Open it again": "افتحها كمان مرة",
   // The floor of the team
   Core: "النواة",
   "Drag anyone to another place. Press anyone to talk, or press a place to give it work.":
@@ -669,8 +690,6 @@ const WORDS = {
   "Project name in English": "اسم المشروع بالإنجليزي",
   "project-name": "project-name",
   "Build it": "ابنيه",
-  "Without a department, Eyado chooses one. The code opens in VS Code, and GitHub comes after you have seen the result.":
-    "بدون قسم، إيادو بيختار لحاله. الكود بيفتح في VS Code، والرفع على GitHub بعد ما تشوف النتيجة.",
   "Web app": "تطبيق ويب",
   "Mobile app": "تطبيق موبايل",
   Backend: "باك إند",
