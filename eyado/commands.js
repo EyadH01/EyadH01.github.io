@@ -97,7 +97,7 @@ export function understand(text) {
     );
   if (tongue && count > 1) return { do: "language", to: tongue[1] ? "ar" : "en" };
   if (touch) return { do: "touch", on: Boolean(touch[1]) };
-  if (TEAMWORK.test(said) || STUDIO.test(said)) return null; // work for the 21 agents starts on the server
+  if (TEAMWORK.test(said) || STUDIO.test(said)) return null; // work for the 40 agents starts on the server
   const who = count <= 5 && Object.keys(NAMES).find((name) => NAMES[name].test(said));
   if (who) return { do: "persona", persona: who };
   if (count <= 8 && (TURN.test(said) || (BODY.test(said) && /ك$|your/i.test(said)))) {

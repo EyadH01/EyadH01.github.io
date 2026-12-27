@@ -1,10 +1,10 @@
 // Draws soft solid shapes with real shadows and small lights. Balls, boxes, cylinders and rings are all one shape with other numbers, so a whole office is a single drawing.
-const ROUND = 22,
-  TALL = 14,
-  MOST = 1700,
+const ROUND = 16,
+  TALL = 10,
+  MOST = 2100,
   WIDE = 20,
-  SHADOW = 2048,
-  LIGHTS = 260;
+  SHADOW = 1536,
+  LIGHTS = 340;
 const COMMON = `#version 300 es
   precision highp float; precision highp int; precision highp sampler2DShadow;
   uniform mat4 view, lens, sun; uniform vec3 eye; uniform float time;
@@ -82,10 +82,11 @@ export function createClay(canvas) {
   const parts = {},
     sorts = [
       { round: ROUND, tall: TALL, most: MOST },
-      { round: 88, tall: 20, most: 60 },
+      { round: 64, tall: 10, most: 60 },
     ].map((sort) => ({ ...sort, count: 0, data: new Float32Array(sort.most * WIDE) })),
     lights = new Float32Array(LIGHTS * 7);
-  let lit = 0;
+  let lit = 0,
+    turns = 0;
 
   function program([vertex, fragment]) {
     const made = gl.createProgram(),
@@ -196,7 +197,7 @@ export function createClay(canvas) {
     lit += 1;
   }
 
-  function paint({ now, view, lens, eye, sun, dense, w, h }) {
+  function paint({ now, view, lens, eye, sun, dense, light, w, h }) {
     const wide = Math.max(2, Math.round(w * dense)),
       high = Math.max(2, Math.round(h * dense));
     if (canvas.width !== wide || canvas.height !== high) {
@@ -220,11 +221,15 @@ export function createClay(canvas) {
     gl.enable(gl.DEPTH_TEST);
     gl.depthMask(true);
     gl.disable(gl.BLEND);
-    gl.bindFramebuffer(gl.FRAMEBUFFER, parts.dark);
-    gl.viewport(0, 0, SHADOW, SHADOW);
-    gl.clear(gl.DEPTH_BUFFER_BIT);
-    use("shade");
-    solids();
+    // On a slower card the shadows follow every third picture.
+    if (!light || turns % 3 === 0) {
+      gl.bindFramebuffer(gl.FRAMEBUFFER, parts.dark);
+      gl.viewport(0, 0, SHADOW, SHADOW);
+      gl.clear(gl.DEPTH_BUFFER_BIT);
+      use("shade");
+      solids();
+    }
+    turns += 1;
     gl.bindFramebuffer(gl.FRAMEBUFFER, null);
     gl.viewport(0, 0, wide, high);
     gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT);

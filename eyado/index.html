@@ -2994,11 +2994,25 @@
       #toast.show {
         opacity: 1;
       }
-      @media (max-width: 1860px) {
-        #voices {
-          position: absolute;
-          right: 0;
-          bottom: 42px;
+      header .start {
+        gap: 10px;
+      }
+      header .start select {
+        width: auto;
+        max-width: 128px;
+        text-overflow: ellipsis;
+      }
+      @media (max-width: 1500px) {
+        #greeting {
+          display: none;
+        }
+      }
+      @media (max-width: 1100px) {
+        header .start {
+          flex-wrap: wrap;
+        }
+        header .start select {
+          max-width: 104px;
         }
       }
       body[data-persona="atlas"] {
@@ -4162,7 +4176,9 @@
     <header>
       <div class="start">
         <button id="openSettings" class="plain">Settings</button
-        ><select id="language" aria-label="Language"></select>
+        ><select id="language" aria-label="Language"></select
+        ><select id="speaksAs" aria-label="Voice" title="Voice"></select
+        ><select id="persona" aria-label="Character" title="Character"></select>
         <div id="greeting"></div>
       </div>
       <div id="clock"><b></b><span></span></div>
@@ -4249,8 +4265,6 @@
         ><button id="snap" class="plain" title="Teach Eyado the sound of your finger snap">Snap</button
         ><select id="pace" aria-label="Speed"></select
         ><span id="voices" hidden
-          ><select id="persona" aria-label="Character"></select
-          ><select id="speaksAs" aria-label="Voice"></select
           ><select id="room" aria-label="Sound of the voice"></select
           ><select id="start" aria-label="Startup sound"></select
         ></span>

@@ -824,6 +824,7 @@ export function setupScratch({ element, toast, voice, onStory }) {
   function draw(at) {
     if (!running) return;
     requestAnimationFrame(draw);
+    if (at - last < 14) return;
     const spent = at - last,
       passed = Math.min(0.2, spent / 1000),
       w = box.clientWidth,

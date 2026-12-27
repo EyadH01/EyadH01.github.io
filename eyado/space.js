@@ -376,6 +376,7 @@ export function createSpace(canvas, { openSun, onFocus }) {
 
   function draw(stamp) {
     requestAnimationFrame(draw);
+    if (stamp - last < 20 || !canvas.clientWidth) return;
     const w = canvas.clientWidth,
       h = canvas.clientHeight,
       ratio = Math.min(2, devicePixelRatio || 1),

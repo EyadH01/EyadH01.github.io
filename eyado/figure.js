@@ -827,14 +827,26 @@
   bind(was, "spotB", "moreB");
   setTimeout(() => Object.keys(NECK).forEach((shape, i) => setTimeout(() => ready(shape), i * 700)), 4500);
 
+  // Forty pictures a second look the same as 144, and fifteen are enough while he works in another window. A slow graphics card gets fewer points.
   let last = 0,
-    clock = 0;
+    clock = 0,
+    late = 0,
+    light = false;
   function draw(stamp) {
     requestAnimationFrame(draw);
-    if (getComputedStyle(canvas.parentElement).display === "none") return;
+    const spent = stamp - last;
+    if (
+      spent < (document.hasFocus() || orb.mode === "speaking" ? 20 : 62) ||
+      getComputedStyle(canvas.parentElement).display === "none"
+    )
+      return;
+    if (document.hasFocus() && spent < 400) {
+      late += ((spent > 42 ? 1 : 0) - late) * 0.03;
+      if (late > 0.6 && orb.detail !== "high") light = true;
+    }
     const step = Math.min(0.05, (stamp - last) / 1000),
       time = still ? 4 : (clock += ((stamp - last < 1000 ? stamp - last : 16) / 1000) * (orb.motion ?? 1)),
-      ratio = Math.min(orb.detail === "fast" ? 1 : 1.5, devicePixelRatio || 1),
+      ratio = Math.min(orb.detail === "fast" || light ? 1 : 1.5, devicePixelRatio || 1),
       w = Math.round(canvas.clientWidth * ratio),
       h = Math.round(canvas.clientHeight * ratio);
     last = stamp;
@@ -902,7 +914,7 @@
         0.07,
       ),
     );
-    gl.drawArrays(gl.POINTS, 0, orb.detail === "fast" ? Math.round(COUNT * 0.55) : COUNT);
+    gl.drawArrays(gl.POINTS, 0, orb.detail === "fast" || light ? Math.round(COUNT * 0.55) : COUNT);
   }
   requestAnimationFrame(draw);
 })();

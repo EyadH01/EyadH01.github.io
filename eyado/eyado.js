@@ -550,6 +550,7 @@ const dive = setupDive({
 
 // The floor of the team. Whoever stands at his desk answers the next message.
 let atDesk = "";
+let waitingNow = [];
 const office = setupOffice({
   element,
   box: $("office"),
@@ -560,6 +561,7 @@ const office = setupOffice({
     if (office?.active())
       $("ask").placeholder = id ? (language() === "ar" ? `اطلب من ${name}` : `Ask ${name}`) : "Ask Eyado";
   },
+  waiting: () => waitingNow,
   onTask: (id) => {
     taskList.pick(id);
     panels.open("tasks");
@@ -1947,6 +1949,9 @@ async function refreshToday() {
   } catch {
     return;
   }
+  waitingNow = today.items.map((item) =>
+    `${KINDS[item.kind] || item.kind}: ${item.title}. ${item.detail} ${item.url || ""}`.trim(),
+  );
   const top = element("div", ""),
     heading = element("h2", "For you "),
     check = element("button", "Check now", "plain"),
@@ -2311,13 +2316,19 @@ async function openCamera(deviceId) {
   }
 }
 
+let seenAt = -1,
+  handAt = -1e9;
 function lookAtPicture(now) {
-  if (canvas.width !== video.videoWidth || canvas.height !== video.videoHeight) {
-    canvas.width = video.videoWidth;
-    canvas.height = video.videoHeight;
+  // The small picture needs no more points than it shows; the mirror gets all of them.
+  const share = mirror.active() ? 1 : Math.min(1, 480 / video.videoWidth),
+    wide = Math.round(video.videoWidth * share),
+    high = Math.round(video.videoHeight * share);
+  if (canvas.width !== wide || canvas.height !== high) {
+    canvas.width = wide;
+    canvas.height = high;
   }
   warnIfDark(now);
-  // While he touches, the hand is followed as fast as it can be, and the face now and then.
+  // The hand comes first. The face only turns the figure on the main screen, so it is looked for now and then.
   if (mirror.active()) {
     const seen = face.detectForVideo(video, now),
       signs = hands.recognizeForVideo(video, now),
@@ -2334,7 +2345,7 @@ function lookAtPicture(now) {
     );
   }
   const touching = touch.active() && !dive.steered();
-  if (!touching || !lastFaces || now - faceAt > 200) {
+  if (!lastFaces || now - faceAt > (office.active() || dive.active() || !document.hasFocus() ? 2000 : 400)) {
     lastFaces = face.detectForVideo(video, now);
     faceAt = now;
   }
@@ -2342,14 +2353,10 @@ function lookAtPicture(now) {
     found = hands.recognizeForVideo(video, now),
     size = canvas.width / 640;
   // The picture is drawn together with its own lines, so the lines never trail behind the face.
-  ctx.drawImage(video, 0, 0);
+  ctx.drawImage(video, 0, 0, canvas.width, canvas.height);
   ctx.fillStyle = "rgba(6, 10, 26, 0.32)";
   ctx.fillRect(0, 0, canvas.width, canvas.height);
   for (const points of faces.faceLandmarks) {
-    draw.drawConnectors(points, vision.FaceLandmarker.FACE_LANDMARKS_TESSELATION, {
-      color: "rgba(143, 196, 255, 0.24)",
-      lineWidth: 0.6 * size,
-    });
     draw.drawConnectors(points, vision.FaceLandmarker.FACE_LANDMARKS_FACE_OVAL, {
       color: "#e6ecfb",
       lineWidth: 1.2 * size,
@@ -2359,7 +2366,10 @@ function lookAtPicture(now) {
     draw.drawConnectors(points, vision.GestureRecognizer.HAND_CONNECTIONS, { color: "#e6ecfb", lineWidth: 2 * size });
     draw.drawLandmarks(points, { color: "#ffb784", radius: 2.6 * size });
   }
-  if (found.landmarks.length) snap.hand(now);
+  if (found.landmarks.length) {
+    snap.hand(now);
+    handAt = now;
+  }
   const best = found.gestures[0]?.[0],
     name = best && best.score > 0.5 && best.categoryName !== "None" ? best.categoryName : "";
   followFace(faces.facialTransformationMatrixes?.length ? headPose(faces.facialTransformationMatrixes[0]) : null, now);
@@ -2375,7 +2385,14 @@ function lookAtPicture(now) {
 
 async function frame() {
   const now = performance.now();
-  if (video.readyState >= 2 && now - lastLook > (mirror.active() ? 15 : touch.active() ? 24 : 40)) {
+  // The same picture is never looked at twice. A quiet camera looks six times a second, and at full speed as soon as a hand is there.
+  const quiet = now - handAt > 2500;
+  if (
+    video.readyState >= 2 &&
+    video.currentTime !== seenAt &&
+    now - lastLook > (mirror.active() ? 15 : quiet ? 160 : touch.active() ? 24 : 40)
+  ) {
+    seenAt = video.currentTime;
     lastLook = now;
     try {
       lookAtPicture(now);

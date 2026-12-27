@@ -356,7 +356,7 @@
 
   function draw(stamp) {
     requestAnimationFrame(draw);
-    if (getComputedStyle(canvas).display === "none") return;
+    if (stamp / 1000 - last < 0.02 || getComputedStyle(canvas).display === "none") return;
     const time = stamp / 1000,
       passed = Math.min(0.05, time - last);
     last = time;

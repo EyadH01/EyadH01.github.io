@@ -151,8 +151,6 @@ export function openSettings(body, { element, toast, post, tryVoice, teachSnap, 
     paceHome = $("pace").parentElement,
     paceNext = $("pace").nextSibling;
   const moved = [
-    ["Character", "persona"],
-    ["Voice", "speaksAs"],
     ["Sound of the voice", "room"],
     ["Startup sound", "start"],
   ].map(([label, id]) => place(label, id));
@@ -204,6 +202,6 @@ export function openSettings(body, { element, toast, post, tryVoice, teachSnap, 
   body.append(made);
   return () => {
     paceHome.insertBefore($("pace"), paceNext);
-    for (const id of ["persona", "speaksAs", "room", "start"]) home.append($(id));
+    for (const id of ["room", "start"]) home.append($(id));
   };
 }

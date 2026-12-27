@@ -97,13 +97,15 @@
     does(900, "Backend: Write app/main.py"), does(500, "Frontend: Write web/index.html"), does(1200, "Data: Write app/models.py"), does(1300, "QA: Run the tests", "pytest -q"),
     does(900, "Security: Scan files and git history for secrets"), does(1100, "Judge: compare the result with the request"),
   ];
-  const TEAMWORK_END = "## The first version works\n\n- `run.sh` starts it with one command.\n- `PLAN.md` says what was built and what was left out.\n- The judge checked every point of the request.\n\nThis is a scripted run. On a laptop, 21 agents share the work, and nothing is published before you have seen it.";
+  const TEAMWORK_END = "## The first version works\n\n- `run.sh` starts it with one command.\n- `PLAN.md` says what was built and what was left out.\n- The judge checked every point of the request.\n\nThis is a scripted run. On a laptop, 40 agents share the work, and nothing is published before you have seen it.";
   const WRITING_END = (title) => `# ${title}\n\n## Goal\nLet the orders list be filtered by status.\n\n## What exists now\n- \`app/orders.py\` returns every order of the tenant.\n- \`app/services/part3.py\` already filters by date. Follow the same pattern.\n\n## Scope\n- Add one optional query parameter, \`status\`.\n- Keep the response shape and the default order as they are.\n\n## Tests\n- Every status, an unknown status, no status, and two tenants.\n- The number of queries stays the same.\n\n## Before handing over\n- Run the tests, merge the base branch, and read the full diff.\n- Report the endpoint, the files changed and why, and what is still open.`;
   const jobs = new Map();
-  function newJob({ title, folder, prompt, writes = false, studio = "" }) {
-    const job = { id: String(jobs.size + 1), title: title.replace(/^[#\s]+/, "").slice(0, 90), folder, writes, studio, model: "opus", free: false, state: "working", log: [], open: [], waiting: null };
+  const ALONE = [[900, { kind: "does", text: "Read the request" }], [1700, { kind: "does", text: "Look at the files and sources" }], [2000, { kind: "does", text: "Check the result" }]];
+  const ALONE_END = "**Done.** This page is a demo, so the work is a sample. On the laptop the agent runs its own session, asks before anything that counts, and puts the real result here.";
+  function newJob({ title, folder, prompt, writes = false, studio = "", agents = null }) {
+    const job = { id: String(jobs.size + 1), title: title.replace(/^[#\s]+/, "").slice(0, 90), folder, writes, studio, model: "opus", agents, free: false, state: "working", log: [], open: [], waiting: null };
     const add = (entry) => job.log.push({ at: clock(), ...entry });
-    const steps = studio ? TEAMWORK : writes ? CODING.slice(0, 3) : CODING, end = studio ? TEAMWORK_END : writes ? WRITING_END(job.title) : CODING_END;
+    const steps = agents ? ALONE : studio ? TEAMWORK : writes ? CODING.slice(0, 3) : CODING, end = agents ? ALONE_END : studio ? TEAMWORK_END : writes ? WRITING_END(job.title) : CODING_END;
     jobs.set(job.id, job);
     add({ kind: "you", text: prompt });
     (async () => {
@@ -138,15 +140,19 @@
     if (body.do === "start") return said ? newJob({ title: firstLine(said), folder: "~/projects/platform", prompt: said, writes: body.writes }) : refuse("Paste the prompt first");
     if (body.do === "sections") return { sections: SECTIONS };
     if (body.do === "studio") return said.length < 8 ? refuse("Say in a sentence what you want to build") : newJob({ title: body.name || firstLine(said), folder: `~/projects/studio/${body.name || "idea"}`, prompt: said, studio: body.section || "other" });
-    if (body.do === "crew") return { crew: [...jobs.values()].filter((one) => one.agents && one.state === "working").flatMap((one) => one.agents.map((agent) => ({ agent, what: one.title, job: one.id }))) };
+    if (body.do === "crew") {
+      const theirs = [...jobs.values()].filter((one) => one.agents), last = (one, kinds) => one.log.findLast((entry) => kinds.includes(entry.kind));
+      return {
+        crew: theirs.filter((one) => one.state === "working").flatMap((one) => one.agents.map((agent) => ({ agent, what: last(one, ["does"])?.text || one.title, job: one.id, title: one.title, waits: false }))),
+        done: theirs.filter((one) => one.state === "answered").reverse().map((one) => ({ job: one.id, title: one.title, agents: one.agents, state: one.state, text: last(one, ["says"])?.text || "", at: last(one, ["says"])?.at || "" })),
+      };
+    }
     if (body.do === "screen") refuse("This works on the laptop's own desktop");
     if (body.do === "place") {
       if (said.length < 6) refuse("Say what the team should do");
-      const made = newJob({ title: firstLine(said), folder: "~/projects/eyado-team/demo", prompt: said, studio: "other" });
-      jobs.get(made.id).agents = body.agents;
-      return made;
+      return newJob({ title: body.title || firstLine(said), folder: "~/projects/eyado-team/demo", prompt: said, agents: body.agents });
     }
-    if (body.do === "team") return newJob({ title: "Test of the 21 agents", folder: "~/projects/eyado-team", prompt: "Give every agent a small task and see who answers.", studio: "other" });
+    if (body.do === "team") return newJob({ title: "Test of the 40 agents", folder: "~/projects/eyado-team", prompt: "Give every agent a small task and see who answers.", studio: "other" });
     if (["code", "run", "antigravity", "publish", "site"].includes(body.do)) refuse();
     if (body.do === "list") return { jobs: [...jobs.values()].reverse().map(({ log, open, waiting, ...facts }) => facts), projects: ["platform", "eyado-agent", "abilityhire"].map((name) => ({ name, path: `~/projects/${name}` })) };
     const one = jobs.get(body.id) || refuse("That task is gone");
@@ -278,8 +284,8 @@
 
   // Answers that arrive piece by piece
   const ABOUT = {
-    ar: "أنا **إيادو**، وهاي نسخة تجريبية ببيانات مثال.\n\n- افتح **المرآة**: الكاميرا بتشتغل بمتصفحك بس، وإيديك بتفتح شباك أشعة بينهم\n- افتح **المهام** وشوف agent يشتغل ويستنى موافقتك قبل الـ push\n- افتح **الاستوديو** واختار قسم، وفريق من 21 agent ببدأ عليه\n- افتح **الشبكة** وشوفها وهي تتدرّب قدامك\n\nعلى اللابتوب بيجاوب Claude، وبيوصل للكود والسيرفرات.",
-    en: "I am **Eyado**, and this is a demo with sample data.\n\n- Open **Mirror**: the camera runs only in your browser, and your hands open an X-ray window between them\n- Open **Tasks** and see an agent work, then wait for approval before it pushes\n- Open **Studio**, choose a department, and a team of 21 agents starts on it\n- Open **Network** and watch it train\n\nOn a laptop, Claude answers here, with access to the code and the servers.",
+    ar: "أنا **إيادو**، وهاي نسخة تجريبية ببيانات مثال.\n\n- افتح **المرآة**: الكاميرا بتشتغل بمتصفحك بس، وإيديك بتفتح شباك أشعة بينهم\n- افتح **المهام** وشوف agent يشتغل ويستنى موافقتك قبل الـ push\n- افتح **الاستوديو** واختار قسم، وفريق من 40 agent ببدأ عليه\n- افتح **الشبكة** وشوفها وهي تتدرّب قدامك\n\nعلى اللابتوب بيجاوب Claude، وبيوصل للكود والسيرفرات.",
+    en: "I am **Eyado**, and this is a demo with sample data.\n\n- Open **Mirror**: the camera runs only in your browser, and your hands open an X-ray window between them\n- Open **Tasks** and see an agent work, then wait for approval before it pushes\n- Open **Studio**, choose a department, and a team of 40 agents starts on it\n- Open **Network** and watch it train\n\nOn a laptop, Claude answers here, with access to the code and the servers.",
   };
   async function* say(text) {
     for (const part of text.match(/\S+\s*/g)) {

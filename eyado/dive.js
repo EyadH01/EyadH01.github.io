@@ -871,6 +871,7 @@ export function setupDive({ element, toast, panels, post, stream, markdown, voic
 
   function frame(now) {
     requestAnimationFrame(frame);
+    if (now - last < 14) return;
     const spent = now - last,
       w = box.clientWidth,
       h = box.clientHeight,

@@ -50,3 +50,10 @@ body[data-language="ar"] .floor-card { right: auto; left: 28px; direction: rtl; 
 /* On the phone the floor lies over the talk, and closes with its own button. */
 body.on-floor #office { z-index: 5; background: #060a1a; }
 .floor-close { position: absolute; z-index: 4; right: 16px; top: max(12px, env(safe-area-inset-top)); min-height: 44px; padding: 0 18px; border: 1px solid var(--line); border-radius: 12px; background: rgba(6, 12, 34, 0.8); color: #e6ecfb; font: inherit; }
+/* What an agent does now and what it finished */
+.now-doing { display: flex; align-items: center; gap: 10px; padding: 10px 12px; border-radius: 10px; background: rgba(255, 183, 132, 0.13); }
+.now-doing p { flex: 1; margin: 0; color: var(--warm); overflow-wrap: anywhere; }
+.last-result { padding: 10px 12px; border-radius: 10px; background: rgba(125, 255, 184, 0.08); }
+.last-result > div { max-height: 210px; margin: 6px 0 10px; overflow-y: auto; font-size: 14px; line-height: 1.55; overflow-wrap: anywhere; }
+.floor-card select { margin-top: 12px; }
+.floor-card textarea + .main { margin-top: 10px; }

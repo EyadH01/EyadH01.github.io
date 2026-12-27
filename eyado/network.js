@@ -293,6 +293,7 @@ export function setupNetwork({
 
   function draw(stamp) {
     requestAnimationFrame(draw);
+    if (stamp - last < 20 || !box.clientWidth) return;
     const w = box.clientWidth,
       h = box.clientHeight,
       passed = Math.min(0.05, (stamp - last) / 1000),

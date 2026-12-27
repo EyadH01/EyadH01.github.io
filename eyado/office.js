@@ -1,10 +1,12 @@
-// The floor of the team: 21 characters in six places. Drag one to another place, press one to talk to it, or give a whole place its work.
+// The floor of the team: 40 characters in eight places. Drag one to another place, press one to talk to it, or give a whole place its work.
 import { createClay, onto, still, turnBy, turned } from "./clay.js";
 import { BALL, BOX, DARK, GOLD, INK, PEOPLE, RED, STEEL, TUBE, WHITE, WOOD, bodyOf, hex, ring } from "./people.js";
+import { markdown } from "./markdown.js";
+import { READY } from "./ready.js";
 import { values } from "./settings.js";
 import { language } from "./words.js";
 
-const KEPT = "eyado-floor",
+const KEPT = "eyado-floor-2",
   HALF = [5.3, 4.3],
   SPEED = 4.2,
   ZOOM = 1 / Math.tan(0.235);
@@ -13,37 +15,64 @@ export const PLACES = [
     id: "workshop",
     en: "Workshop",
     ar: "الورشة",
-    about: "Builds: backend, frontend, servers, workflows",
+    about: "Builds: backend, apps, databases, Odoo",
     color: hex("#c2683a"),
-    wide: [-11.7, -5.3],
-    tall: [-5.8, -11.4],
+    wide: [-17.55, -5.3],
+    tall: [-5.8, -17.1],
   },
   {
     id: "lab",
     en: "Lab",
     ar: "المختبر",
-    about: "Plans, searches, measures: models, data, voices",
+    about: "Plans, searches, measures and teaches",
     color: hex("#6a55c9"),
-    wide: [0, -5.3],
-    tall: [5.8, -11.4],
+    wide: [-5.85, -5.3],
+    tall: [5.8, -17.1],
   },
   {
     id: "check",
     en: "Checking room",
     ar: "غرفة الفحص",
-    about: "Tests, reviews, secures and judges",
+    about: "Tests, reviews, secures, speeds up and judges",
     color: hex("#2f8fb8"),
-    wide: [11.7, -5.3],
-    tall: [-5.8, 0],
+    wide: [5.85, -5.3],
+    tall: [-5.8, -5.7],
+  },
+  {
+    id: "servers",
+    en: "Server room",
+    ar: "غرفة السيرفرات",
+    about: "Servers, logs, GitHub and automation",
+    color: hex("#5a6fa8"),
+    wide: [17.55, -5.3],
+    tall: [5.8, -5.7],
   },
   {
     id: "career",
     en: "Career office",
     ar: "مكتب الوظائف",
-    about: "CV, jobs, emails, interviews, dates",
+    about: "CV, jobs, scholarships, interviews, dates",
     color: hex("#3a9a66"),
-    wide: [-11.7, 5.3],
-    tall: [5.8, 0],
+    wide: [-17.55, 5.3],
+    tall: [-5.8, 5.7],
+  },
+  {
+    id: "business",
+    en: "Business office",
+    ar: "المكتب التجاري",
+    about: "Customers, offers, accounting and messages",
+    color: hex("#b8475f"),
+    wide: [-5.85, 5.3],
+    tall: [5.8, 5.7],
+  },
+  {
+    id: "media",
+    en: "Studio",
+    ar: "الاستوديو",
+    about: "Design, writing, video, voice and marketing",
+    color: hex("#a8567f"),
+    wide: [5.85, 5.3],
+    tall: [-5.8, 17.1],
   },
   {
     id: "desk",
@@ -51,17 +80,8 @@ export const PLACES = [
     ar: "مكتبك",
     about: "Whoever stands here answers your next message",
     color: hex("#c98f35"),
-    wide: [0, 5.3],
-    tall: [-5.8, 11.4],
-  },
-  {
-    id: "lounge",
-    en: "Lounge",
-    ar: "الاستراحة",
-    about: "Off duty. Nobody here gets work",
-    color: hex("#a8567f"),
-    wide: [11.7, 5.3],
-    tall: [5.8, 11.4],
+    wide: [17.55, 5.3],
+    tall: [5.8, 17.1],
   },
 ];
 const limit = (value, low, high) => Math.max(low, Math.min(high, value)),
@@ -200,6 +220,28 @@ const FURNITURE = {
     [[4.2, 1.36, -2.43], [0.2, 0.03, 0.03], BOX, INK],
     ...plant(3, -3.5, 0.9),
   ],
+  servers: [
+    ...rack(-3.4, -3.3),
+    ...rack(-2.1, -3.3),
+    ...rack(-0.8, -3.3),
+    ...rack(0.5, -3.3),
+    ...table(3, -3.1, 1.3, 0.65, hex("#8a93b8")),
+    ...screen(3, -3.35, MINT, 0.9, 1.55),
+  ],
+  business: [
+    ...table(-2.4, -3, 1.7, 0.75, hex("#8a4a3a")),
+    ...screen(-3, -3.25, hex("#ffb784")),
+    [[1.4, 1.6, -3.8], [1.3, 0.8, 0.05], BOX, WHITE],
+    ...[0.2, 0.34, 0.28, 0.5, 0.62].map((high, i) => [
+      [0.55 + i * 0.42, 0.95 + high, -3.72],
+      [0.13, high, 0.03],
+      BOX,
+      [hex("#8fc4ff"), GOLD, hex("#ff9a6b"), hex("#7dffb8"), RED][i],
+      null,
+      0.25,
+    ]),
+    ...plant(4.2, -3.2, 1.1),
+  ],
   desk: [
     [[0, 0.035, 0.5], [3.1, 0.04, 2.5], TUBE, hex("#2d3a78")],
     [[0, 0.05, 0.5], [3.2, 0.04, 2.6], ring(0.965), GOLD, null, 0.5],
@@ -213,7 +255,7 @@ const FURNITURE = {
     ...plant(-3.6, -3.3, 1.15),
     ...plant(4.6, -2.9, 0.95),
   ],
-  lounge: [
+  media: [
     [[0, 0.035, 0.7], [2.6, 0.04, 2.1], TUBE, hex("#7a4468")],
     [[-0.7, 0.36, -2.9], [2, 0.32, 0.72], [0.35, 0.35, 0], CLOTH],
     [[-0.7, 0.92, -3.42], [2, 0.5, 0.24], [0.4, 0.4, 0], CLOTH],
@@ -240,15 +282,11 @@ const FURNITURE = {
   ],
 };
 
-export function setupOffice({ element, box, toast, post, onPick, onTask, onTalk }) {
+export function setupOffice({ element, box, toast, post, onPick, onTask, onTalk, waiting = () => [] }) {
   const canvas = element("canvas", ""),
     tags = element("div", "", "folk"),
     card = element("section", "", "floor-card"),
-    hint = element(
-      "p",
-      "Drag anyone to another place. Press anyone to talk, or press a place to give it work.",
-      "floor-hint",
-    ),
+    hint = element("p", "Press anyone and choose what they do now", "floor-hint"),
     note = element("p", "", "drawing-note"),
     calm = matchMedia("(prefers-reduced-motion: reduce)").matches;
   const folk = PEOPLE.map((person, i) => ({
@@ -289,6 +327,10 @@ export function setupOffice({ element, box, toast, post, onPick, onTask, onTalk 
     chosen = null,
     near = null,
     crew = [],
+    done = [],
+    known = null,
+    wishes = {},
+    inProject = "",
     askedAt = 0,
     projects = [],
     born = 0,
@@ -297,6 +339,7 @@ export function setupOffice({ element, box, toast, post, onPick, onTask, onTalk 
 
   const arabic = () => language() === "ar",
     nameOf = (one) => names[one.id] || (arabic() ? one.ar : one.en),
+    namesOf = (one) => (names[one.id] ? [names[one.id]] : [one.ar, one.en, one.ar.split(" ")[0], one.en.split(" ")[0]]),
     placeOf = (id) => PLACES.find((place) => place.id === id),
     spotOf = (place) => (upright ? place.tall : place.wide),
     pick = (pair) => pair[arabic() ? 1 : 0];
@@ -340,7 +383,7 @@ export function setupOffice({ element, box, toast, post, onPick, onTask, onTalk 
     for (const place of PLACES)
       line(
         place.id,
-        folk.filter((one) => (kept.stand?.[one.id]?.[0] ?? one.home) === place.id),
+        folk.filter((one) => (placeOf(kept.stand?.[one.id]?.[0]) ? kept.stand[one.id][0] : one.home) === place.id),
       );
     for (const one of folk) {
       const [place, dx, dz] = kept.stand?.[one.id] || [];
@@ -428,29 +471,57 @@ export function setupOffice({ element, box, toast, post, onPick, onTask, onTalk 
     showCard();
   }
 
-  // What they really do right now, from the tasks that run
+  // What they really do right now, and what they finished. Both come from the tasks, nothing here is made up.
   async function askCrew() {
     const reply = await post("/jobs", { do: "crew" }).catch(() => null);
     if (!reply) return;
-    crew = reply.result.crew;
+    ({ crew, done } = reply.result);
+    const told = new Set(),
+      before = JSON.stringify(folk.map((one) => one.work));
     for (const one of folk) {
       const now = crew.find((busy) => busy.agent === one.id);
-      if (now && !one.work) act(one, "nod");
-      if (!now && one.work && !one.work.brief) {
-        act(one, "cheer");
-        talk(one, arabic() ? "خلصت حصتي" : "My part is done", 3000);
+      if (!now) {
+        if (!one.work?.brief) one.work = null;
+        continue;
       }
-      const told =
-        now &&
-        folk.some(
-          (other) =>
-            other !== one &&
-            folk.indexOf(other) < folk.indexOf(one) &&
-            crew.some((busy) => busy.agent === other.id && busy.what === now.what && busy.job === now.job),
-        );
-      if (now || !one.work?.brief) one.work = now ? { what: told ? "" : now.what, job: now.job } : null;
+      const same = `${now.job} ${now.what}`;
+      one.work = {
+        what: now.waits ? (arabic() ? "بستنى موافقتك" : "Waiting for your yes") : now.what,
+        quiet: told.has(same),
+        job: now.job,
+        waits: now.waits,
+      };
+      told.add(same);
     }
+    const fresh = known && done.filter((one) => !known.has(one.job));
+    known = new Set(done.map((one) => one.job));
+    for (const result of fresh || [])
+      result.agents.forEach((id, i) => {
+        const one = byId.get(id);
+        act(one, result.state === "answered" ? "cheer" : "nod");
+        if (!i) talk(one, short(result.text), 20000);
+      });
+    const now = new Set(crew.map((one) => one.agent)).size;
+    hint.textContent =
+      now || done.length
+        ? arabic()
+          ? `شغالين هسا ${now}، وخلصوا اليوم ${done.length}`
+          : `${now} working now, ${done.length} finished today`
+        : "Press anyone and choose what they do now";
+    if (
+      chosen &&
+      !card.contains(document.activeElement) &&
+      (fresh?.length || before !== JSON.stringify(folk.map((one) => one.work)))
+    )
+      showCard();
   }
+  const short = (text) => {
+    const line = text
+      .replace(/[*_`#>|]/g, "")
+      .replace(/\s+/g, " ")
+      .trim();
+    return line.length > 180 ? `${line.slice(0, 177)}…` : line;
+  };
 
   // The card of one agent or of one place
   function choose(what) {
@@ -482,45 +553,51 @@ export function setupOffice({ element, box, toast, post, onPick, onTask, onTalk 
       dot.style.background = one.look.color;
       head.append(dot, title, close);
       rename.setAttribute("aria-label", "Name");
+      rename.addEventListener("focus", () => {
+        rename.placeholder = nameOf(one);
+        rename.value = "";
+      });
+      rename.addEventListener("blur", () => {
+        rename.value ||= nameOf(one);
+      });
       rename.addEventListener("change", () => {
         const wanted = rename.value.trim();
-        if (wanted && wanted !== (arabic() ? one.ar : one.en)) names[one.id] = wanted;
+        if (wanted && ![one.ar, one.en].includes(wanted)) names[one.id] = wanted;
         else delete names[one.id];
         keep();
         showCard();
         label(one);
       });
+      const jobs = row(
+        ...READY[one.id].map(([en, ar, wish, needs]) =>
+          own(
+            button(arabic() ? ar : en, () =>
+              needs && !inProject
+                ? toast("Choose the project first")
+                : begin([one], wish, needs ? inProject : "", arabic() ? ar : en),
+            ),
+          ),
+        ),
+      );
       card.replaceChildren(
         head,
         element("p", one.role, "role"),
         own(element("p", pick(one.about), "about")),
-        ...(one.work?.what ? [element("h3", "Working on"), own(element("p", one.work.what, "doing"))] : []),
+        ...state([one]),
+        element("h3", "What should I do now?"),
+        jobs,
+        ...askFor([one]),
         row(
-          button(
-            "Talk to them",
-            () => {
-              send(one, "desk");
-              talk(one);
-              act(one, "wave");
-              onTalk?.(one.id);
-              document.getElementById("ask").focus();
-            },
-            "main",
-          ),
-          button("Give them work", () => workFor([one])),
+          button("Talk to them", () => {
+            send(one, "desk");
+            talk(one);
+            act(one, "wave");
+            onTalk?.(one.id);
+            document.getElementById("ask").focus();
+          }),
         ),
         element("h3", "Send to"),
         chips,
-        element("h3", "For fun"),
-        row(
-          button("Wave", () => {
-            act(one, "wave");
-            talk(one);
-          }),
-          button("Jump", () => act(one, "jump")),
-          button("Dance", () => act(one, "dance")),
-          button("Spin", () => act(one, "spin")),
-        ),
         element("h3", "Name"),
         rename,
       );
@@ -545,69 +622,116 @@ export function setupOffice({ element, box, toast, post, onPick, onTask, onTalk 
       head,
       element("p", place.about, "about"),
       here.length ? list : element("p", "Nobody is here. Drag someone in.", "about"),
-      ...(here.length && place.id !== "lounge"
-        ? [row(button(place.id === "desk" ? "Give them work" : "Give this place work", () => workFor(here), "main"))]
-        : []),
+      ...(here.length && true ? [...state(here), ...askFor(here)] : []),
       row(button("Everyone back home", everyoneHome)),
     );
   }
 
-  // Work for one agent or for everybody in a place
-  async function workFor(those) {
-    const close = button("Back", showCard),
-      head = element("header", ""),
+  // What they do at the moment and the last result, with the way to the whole task
+  function state(those) {
+    const busy = those.find((one) => one.work?.job),
+      last = done.find((one) => those.some(({ id }) => one.agents.includes(id))),
+      made = [];
+    if (busy) {
+      const box = element("div", "", "now-doing");
+      box.append(
+        own(element("p", busy.work.what)),
+        button(
+          busy.work.waits ? "Answer it" : "Watch it",
+          () => onTask(busy.work.job),
+          busy.work.waits ? "main" : "plain",
+        ),
+      );
+      made.push(element("h3", "Working on"), box);
+    }
+    if (last) {
+      const box = element("div", "", "last-result"),
+        text = own(element("div", ""));
+      text.dir = "auto";
+      text.append(markdown(last.text));
+      box.append(
+        own(element("b", `${last.at}  ${last.title}`)),
+        text,
+        button("Open the task", () => onTask(last.job)),
+      );
+      made.push(element("h3", last.state === "answered" ? "Last result" : "It did not finish"), box);
+    }
+    return made;
+  }
+
+  // Any other work, in his own words
+  function askFor(those) {
+    const key = those.map((one) => one.id).join(),
       wish = Object.assign(element("textarea", ""), {
-        rows: 5,
+        rows: 3,
         dir: "auto",
-        placeholder: "What should they do? Write it the way you would tell a person.",
+        placeholder: "Or write it the way you would tell a person.",
+        value: wishes[key] || "",
       }),
-      where = document.createElement("select");
-    head.append(element("h2", those.length > 1 ? `Work for ${those.length}` : "Work"), close);
-    where.setAttribute("aria-label", "Project");
-    where.append(new Option("A new folder", ""), ...projects.map((project) => new Option(project.name, project.path)));
+      where = document.createElement("select"),
+      options = () => {
+        where.replaceChildren(
+          new Option(arabic() ? "بدون مشروع" : "No project", ""),
+          ...projects.map((project) => new Option(project.name, project.path)),
+        );
+        where.value = inProject;
+        if (where.selectedIndex < 0) where.value = "";
+      };
+    wish.addEventListener("input", () => {
+      wishes[key] = wish.value;
+    });
     where.dataset.asIs = "";
-    where.options[0].textContent = arabic() ? "مجلد جديد" : "A new folder";
-    const go = button(
+    where.setAttribute("aria-label", "Project");
+    where.addEventListener("change", () => {
+      inProject = where.value;
+    });
+    options();
+    if (!projects.length)
+      post("/jobs", { do: "list", projects: true })
+        .then((reply) => {
+          projects = reply.result.projects || [];
+          options();
+        })
+        .catch(() => {});
+    return [
+      where,
+      wish,
+      button(
         "Start",
-        async () => {
-          go.disabled = true;
-          try {
-            const { result } = await post("/jobs", {
-              do: "place",
-              agents: those.map((one) => one.id),
-              prompt: wish.value,
-              folder: where.value,
-              language: language(),
-            });
-            those.forEach((one, i) => {
-              one.work = { what: i ? "" : wish.value.trim().slice(0, 80), brief: true, job: result.id };
-              act(one, "jump");
-            });
-            setTimeout(() => {
-              for (const one of those) if (one.work?.brief) one.work = null;
-            }, 25000);
-            toast("They have started. Every approval still comes to you, under Tasks");
-            card.replaceChildren(
-              head,
-              element("p", "They have started. Every approval still comes to you, under Tasks", "about"),
-              button("Open the task", () => onTask(result.id), "main"),
-            );
-          } catch (error) {
-            toast(error.message);
-            go.disabled = false;
-          }
-        },
+        () =>
+          begin(those, wish.value, inProject).then((started) => {
+            if (started) delete wishes[key];
+          }),
         "main",
       ),
-      who = element("div", "", "who");
-    who.append(...those.map((one) => own(element("span", nameOf(one)))));
-    card.hidden = false;
-    card.replaceChildren(head, who, wish, element("h3", "Project"), where, go);
-    wish.focus();
-    if (!projects.length) {
-      const reply = await post("/jobs", { do: "list", projects: true }).catch(() => null);
-      projects = reply?.result.projects || [];
-      if (where.isConnected) where.append(...projects.map((project) => new Option(project.name, project.path)));
+    ];
+  }
+  async function begin(those, wish, folder, title = "") {
+    const list =
+      waiting()
+        .slice(0, 20)
+        .map((line) => `- ${line}`)
+        .join("\n") || "- nothing";
+    try {
+      const { result } = await post("/jobs", {
+        do: "place",
+        agents: those.map((one) => one.id),
+        prompt: wish.replace("{waiting}", list),
+        title,
+        folder,
+        language: language(),
+      });
+      those.forEach((one, i) => {
+        one.work = { what: title || wish.trim().slice(0, 80), quiet: i > 0, job: result.id };
+        act(one, "jump");
+      });
+      document.activeElement?.blur();
+      showCard();
+      askedAt = performance.now() + 1500;
+      return true;
+    } catch (error) {
+      toast(error.message);
+      return false;
     }
   }
 
@@ -927,8 +1051,8 @@ export function setupOffice({ element, box, toast, post, onPick, onTask, onTalk 
         out[2] * right[0] - out[0] * right[2],
         out[0] * right[1] - out[1] * right[0],
       ],
-      r = 22,
-      far = 34;
+      r = 27,
+      far = 42;
     return [
       right[0] / r,
       up[0] / r,
@@ -1040,7 +1164,7 @@ export function setupOffice({ element, box, toast, post, onPick, onTask, onTalk 
     for (const one of folk) {
       const tag = tagOf.get(one.id),
         [x, y] = onPage(one.x, 0.5 + one.tall + one.lift + 0.32, one.z),
-        words = one.until > now ? one.words : one.work ? one.work.what : "";
+        words = one.until > now ? one.words : one.work && !one.work.quiet ? one.work.what : "";
       if (tag.shown !== words) {
         tag.shown = words;
         tag.words.textContent = words;
@@ -1116,7 +1240,6 @@ export function setupOffice({ element, box, toast, post, onPick, onTask, onTalk 
         send(up.one, place.id, [up.one.x - px, up.one.z - pz]);
         if (moved) talk(up.one);
         act(up.one, "nod");
-        hint.hidden = true;
         return;
       }
       if (was.moved || event.type === "pointercancel") return;
@@ -1139,8 +1262,8 @@ export function setupOffice({ element, box, toast, post, onPick, onTask, onTalk 
         wish.near = limit(wish.near * Math.exp(event.deltaY * 0.0011), 0.3, 1.25);
         const [x, z] = onFloor(event),
           share = 1 - wish.near / before;
-        wish.x = limit(wish.x + (x - wish.x) * share, -14, 14);
-        wish.z = limit(wish.z + (z - wish.z) * share, -12, 12);
+        wish.x = limit(wish.x + (x - wish.x) * share, -20, 20);
+        wish.z = limit(wish.z + (z - wish.z) * share, -19, 19);
         if (wish.near > 0.98) wish.x = wish.z = 0;
       },
       { passive: false },
@@ -1169,15 +1292,16 @@ export function setupOffice({ element, box, toast, post, onPick, onTask, onTalk 
   function draw(now) {
     if (!running) return;
     requestAnimationFrame(draw);
+    if (now - last < (sharp < 0.7 && !held ? 30 : 14)) return;
     const spent = now - last,
       passed = Math.min(0.1, spent / 1000),
       w = box.clientWidth,
       h = box.clientHeight;
     last = now;
     if (!clay?.ready() || !w) return;
-    slow = slow * 0.95 + (spent > 26 ? 0.05 : 0);
-    if (slow > 0.7 && sharp > 0.55) {
-      sharp -= 0.15;
+    slow = slow * 0.93 + (spent > (sharp < 0.7 ? 45 : 24) ? 0.07 : 0);
+    if (slow > 0.6 && sharp > 0.4) {
+      sharp = Math.max(0.4, sharp - 0.2);
       slow = 0;
     }
     const tall = w < h * 0.95;
@@ -1214,8 +1338,8 @@ export function setupOffice({ element, box, toast, post, onPick, onTask, onTalk 
       now,
       ...camera,
       sun: SUN,
-      dense:
-        values.detail === "fast" ? 0.7 : Math.min(devicePixelRatio || 1, 2) * (values.detail === "high" ? 1 : sharp),
+      dense: Math.min(devicePixelRatio || 1, Math.sqrt(2.1e6 / (w * h))) * (values.detail === "fast" ? 0.6 : sharp),
+      light: sharp < 0.7 || values.detail === "fast",
       w,
       h,
     });
@@ -1236,9 +1360,7 @@ export function setupOffice({ element, box, toast, post, onPick, onTask, onTalk 
   function whoIn(request) {
     const said = ` ${plain(request)} `;
     return folk.find((one) =>
-      [names[one.id], one.ar, one.en]
-        .filter(Boolean)
-        .some((name) => new RegExp(`[\\s،](?:يا |و|ل|لـ)?${plain(name)}[\\s،?!.]`).test(said)),
+      namesOf(one).some((name) => new RegExp(`[\\s،](?:يا |و|ل|لـ)?${plain(name)}[\\s،?!.]`).test(said)),
     );
   }
   // "" when it was no order for somebody here, or what to answer.
