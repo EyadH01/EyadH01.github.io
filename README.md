@@ -8,9 +8,9 @@ Personal portfolio of Eyad Harb, Backend & AI Engineer.
 
 **Live:** https://eyadh01.github.io/
 
-[![Eyado command center](images/eyado-network.webp)](https://eyadh01.github.io/eyado/)
+[![Eyado, live demo](images/eyado-home.webp)](https://eyadh01.github.io/eyado/)
 
-**Project demo:** [Eyado command center](https://eyadh01.github.io/eyado/), running in the browser with sample data.
+**Project demo:** [Eyado](https://eyadh01.github.io/eyado/), a command center for AI agents, running in the browser with sample data. Its camera mirror starts only when you open it, and the picture stays in your browser.
 
 ## Overview
 

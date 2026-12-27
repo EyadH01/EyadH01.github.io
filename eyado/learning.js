@@ -7,7 +7,7 @@ export function makeSpirals(count) {
   for (let label = 0; label < CLASSES; label++) {
     for (let i = 0; i < count; i++) {
       const r = i / count;
-      const angle = label * (2 * Math.PI / CLASSES) + r * 4.2 + (Math.random() - 0.5) * 0.35;
+      const angle = label * ((2 * Math.PI) / CLASSES) + r * 4.2 + (Math.random() - 0.5) * 0.35;
       points.push({ x: r * Math.cos(angle), y: r * Math.sin(angle), label });
     }
   }
@@ -21,8 +21,13 @@ export function features(x, y) {
 export class Network {
   constructor(sizes) {
     this.sizes = sizes;
-    this.weights = sizes.slice(1).map((size, l) => Array.from({ length: size }, () =>
-      Array.from({ length: sizes[l] }, () => (Math.random() * 2 - 1) * Math.sqrt(2 / sizes[l]))));
+    this.weights = sizes
+      .slice(1)
+      .map((size, l) =>
+        Array.from({ length: size }, () =>
+          Array.from({ length: sizes[l] }, () => (Math.random() * 2 - 1) * Math.sqrt(2 / sizes[l])),
+        ),
+      );
     this.biases = sizes.slice(1).map((size) => new Array(size).fill(0));
     this.values = sizes.map((size) => new Array(size).fill(0));
     this.grads = sizes.map((size) => new Array(size).fill(0));
@@ -37,8 +42,10 @@ export class Network {
         return last ? sum : Math.tanh(sum);
       });
     }
-    const out = this.values.at(-1), top = Math.max(...out);
-    const exps = out.map((v) => Math.exp(v - top)), total = exps.reduce((a, b) => a + b, 0);
+    const out = this.values.at(-1),
+      top = Math.max(...out);
+    const exps = out.map((v) => Math.exp(v - top)),
+      total = exps.reduce((a, b) => a + b, 0);
     return exps.map((v) => v / total);
   }
 
@@ -71,9 +78,14 @@ export function macroF1(points, net) {
   let right = 0;
   for (const point of points) {
     const guess = net.predict(point.x, point.y);
-    if (guess === point.label) { right++; stats[guess].tp++; }
-    else { stats[guess].fp++; stats[point.label].fn++; }
+    if (guess === point.label) {
+      right++;
+      stats[guess].tp++;
+    } else {
+      stats[guess].fp++;
+      stats[point.label].fn++;
+    }
   }
-  const f1 = stats.reduce((total, { tp, fp, fn }) => total + (tp ? 2 * tp / (2 * tp + fp + fn) : 0), 0) / CLASSES;
+  const f1 = stats.reduce((total, { tp, fp, fn }) => total + (tp ? (2 * tp) / (2 * tp + fp + fn) : 0), 0) / CLASSES;
   return { accuracy: right / points.length, f1 };
 }
