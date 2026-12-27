@@ -2,6 +2,7 @@
 const TROUBLE = /\b(error|exception|traceback|critical|fatal|panic)\b|" 5\d\d\b/i;
 
 import { openServices } from "./chats.js";
+import { openMyNumber } from "./mynumber.js";
 import { openSettings } from "./settings.js";
 import { said } from "./words.js";
 
@@ -619,7 +620,11 @@ export function setupPanels({
       openGestures: () => gesturePanel(),
     });
   }
+  function numberPanel() {
+    stop = openMyNumber(frame("My number", [], ""), { element });
+  }
   const all = {
+    number: numberPanel,
     chats: chatsPanel,
     services: servicesPanel,
     settings: settingsPanel,

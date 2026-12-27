@@ -1,0 +1,52 @@
+/* The floor of the team, on the laptop and on the phone */
+#office { position: fixed; inset: 0; overflow: hidden; }
+#office canvas { position: absolute; inset: 0; width: 100%; height: 100%; touch-action: none; outline: none; } 
+.folk { position: absolute; inset: 0; z-index: 0; overflow: hidden; pointer-events: none; isolation: isolate; }
+.folk button { border: 0; pointer-events: auto; }
+.person { position: absolute; left: 0; top: 0; width: 0; will-change: transform; }
+.person .name { position: absolute; bottom: 0; transform: translateX(-50%); padding: 1px 7px; border-radius: 7px; background: rgba(5, 9, 26, 0.36); color: #f2f5ff; font: 600 18px/1.25 Handjet, sans-serif; white-space: nowrap; text-shadow: 0 0 3px #050a1c, 0 0 5px #050a1c, 0 1px 9px #050a1c; pointer-events: none; }
+.person.near .name, .person .name:focus-visible { background: rgba(5, 9, 26, 0.92); color: #fff; }
+.person.busy .name { color: var(--warm); }
+.person.chosen .name { background: #fff3e2; color: #1c1028; text-shadow: none; }
+.person.answers .name { background: var(--warm); color: #2a1206; text-shadow: none; }
+.bubble { position: absolute; bottom: 34px; width: max-content; max-width: 250px; margin: 0; transform: translateX(-50%); padding: 8px 13px; border-radius: 13px; background: #fff3e2; color: #1d1430; font-size: 14px; line-height: 1.45; box-shadow: 0 6px 22px rgba(0, 0, 0, 0.35); }
+.bubble::after { content: ""; position: absolute; left: 50%; bottom: -6px; width: 13px; height: 13px; transform: translateX(-50%) rotate(45deg); background: inherit; border-radius: 2px; }
+.person.busy .bubble { background: #22305f; color: #dfe9ff; font-size: 13px; }
+.place-name { position: absolute; left: 0; top: 0; display: flex; align-items: center; gap: 9px; padding: 4px 12px; border-radius: 10px; background: rgba(5, 9, 26, 0.5); color: #fff3e2; white-space: nowrap; }
+.place-name b { font: 500 25px/1 Handjet, sans-serif; }
+.place-name small { min-width: 22px; padding: 1px 6px; border-radius: 9px; background: rgba(143, 184, 255, 0.2); color: #cfdcff; font-size: 12.5px; text-align: center; }
+.place-name:hover { background: var(--warm); color: #2a1206; }
+.floor-hint { position: absolute; left: 50%; top: 104px; transform: translateX(-50%); margin: 0; padding: 7px 16px; border-radius: 10px; background: rgba(5, 9, 26, 0.6); color: #c9d6f5; font-size: 14px; pointer-events: none; }
+.floor-card { position: absolute; z-index: 3; top: 104px; right: 28px; width: 330px; max-height: calc(100% - 300px); overflow-y: auto; padding: 16px 18px 18px; border: 1px solid var(--line); border-radius: 16px; background: rgba(7, 12, 33, 0.95); scrollbar-width: thin; scrollbar-color: #2b468f transparent; }
+body[data-language="ar"] .floor-card { right: auto; left: 28px; direction: rtl; text-align: start; }
+.floor-card header { position: static !important; display: flex; align-items: center; gap: 11px; padding: 0 !important; background: none !important; }
+.floor-card h2 { flex: 1; margin: 0; font: 500 36px/1 Handjet, sans-serif; color: #fff3e2; }
+.floor-card h3 { margin: 15px 0 6px; color: var(--quiet); font-size: 13px; font-weight: 500; }
+.floor-card p { margin: 6px 0 0; }
+.floor-card .role { color: var(--ice); }
+.floor-card .about { color: #c9d6f5; line-height: 1.55; }
+.floor-card .doing { color: var(--warm); overflow-wrap: anywhere; }
+.floor-card .row { display: flex; flex-wrap: wrap; gap: 7px; margin-top: 12px; }
+.floor-card h3 + .row { margin-top: 0; }
+.floor-card .plain { height: 34px; padding: 0 13px; border: 1px solid var(--line); border-radius: 9px; background: rgba(30, 52, 120, 0.35); color: var(--text, #e6ecfb); font: inherit; font-size: 14px; }
+.floor-card .main { height: 40px; padding: 0 20px; border: 0; border-radius: 9px; background: var(--warm); color: #2a1206; font-weight: 650; }
+.floor-card .main:disabled { opacity: 0.5; }
+.floor-card [aria-pressed="true"] { border-color: var(--warm); color: var(--warm); }
+.floor-card :is(input, textarea, select) { width: 100%; padding: 8px 11px; border: 1px solid var(--line); border-radius: 9px; background: #050a1c; color: var(--text, #e6ecfb); font: inherit; resize: vertical; }
+.floor-card textarea { margin-top: 12px; }
+.floor-card select + .main { margin-top: 14px; }
+.swatch { flex: none; width: 15px; height: 15px; border-radius: 5px; }
+.floor-card ul { margin: 12px 0 0; padding: 0; list-style: none; }
+.floor-card li button { display: flex; align-items: center; gap: 10px; width: 100%; padding: 7px 8px; border: 0; border-radius: 8px; background: none; text-align: start; }
+.floor-card li button:hover { background: rgba(143, 184, 255, 0.12); }
+.floor-card li b { font: 500 21px/1 Handjet, sans-serif; }
+.floor-card li small { color: var(--quiet); }
+.who { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 12px; }
+.who span { padding: 3px 10px; border-radius: 7px; background: rgba(255, 183, 132, 0.16); color: var(--warm); font: 500 18px/1.2 Handjet, sans-serif; }
+@media (max-aspect-ratio: 95/100), (max-width: 760px) { .person .name { font-size: 13px; padding: 1px 6px; }
+.place-name b { font-size: 18px; }
+.floor-card, body[data-language="ar"] .floor-card { left: 12px; right: 12px; top: auto; bottom: 150px; width: auto; max-height: 46%; }
+.floor-hint { display: none; } }
+/* On the phone the floor lies over the talk, and closes with its own button. */
+body.on-floor #office { z-index: 5; background: #060a1a; }
+.floor-close { position: absolute; z-index: 4; right: 16px; top: max(12px, env(safe-area-inset-top)); min-height: 44px; padding: 0 18px; border: 1px solid var(--line); border-radius: 12px; background: rgba(6, 12, 34, 0.8); color: #e6ecfb; font: inherit; }

@@ -39,6 +39,8 @@ const TURN =
   /تحو[ّ]?ل|صير|فرجيني|ورجيني|[اإأ]رجع|رجع|غي[ّ]?ر شكل|بد[ّ]?ل شكل|وريني|become|turn (?:in)?to|transform|show (?:me )?(?:your|the)|switch to/i;
 const THING =
   /(?:شو|ايش|إيش|وش|ما) ?(?:هاد|هاي|هذا|هذه|هاظ|هاض|هدول|هادا)(?:[؟?\s]|$)|شو (?:اللي )?(?:بايدي|ب[اإ]يدي|في [اإ]يدي|ماسك|لابس|شايف)|(?:شوف|اطلع|تطلع)(?:ني)? ?(?:ع|على)? ?(?:هاد|هاي|هذا|[اإ]يدي|الكاميرا|علي|هون|شو معي)|شايفني|كم (?:سعر[ةه]|كالوري|كالوريز|سعرات)|what(?:'s| is) (?:this|that|in my hand)|what am i (?:holding|wearing)|look at (?:this|me)|can you see|how many calories/i;
+const TAKE =
+  /^(?:(?:استلم|امسك|مسك|تحكم ب?|اشتغل على|اشتغل ع)\s*(?:لي\s+)?(?:ال|بال)?(?:شاشة|شاشه|شاشتي|ماوس|كمبيوتر|لابتوب)|(?:take(?: over)?|use|control)\s+(?:the|my)\s+(?:screen|mouse|computer|laptop))\s*[،,:]?\s*(?:and\s+|و\s*)?(.{3,})$/i;
 const SCREEN =
   /(?:شوف|اقر[اأ]|اطلع|تطلع|شو (?:في|مكتوب)|اشرح).{0,14}(?:ال)?(?:شاشة|شاشه|شاشتي|سكرين)|(?:on|at|read|see) my screen|my screen/i;
 const BUILD =
@@ -77,6 +79,8 @@ export function understand(text) {
     count = wordsOf(said);
   if (text.includes("\n") || count > 40) return null;
   if (isStop(text)) return { do: "stop" };
+  const taken = text.trim().match(TAKE);
+  if (taken) return { do: "control", wish: taken[1].trim() };
   if (count <= 5 && /(?:كم|قديش|اديش) ?(?:ال)?ساع[ةه]|what(?:'s| is)? (?:the )?time|what time/i.test(said))
     return { do: "time" };
   if (count <= 5 && /(?:شو|كم) ?(?:ال)?(?:تاريخ|يوم اليوم)|اليوم شو|what(?:'s| is)? (?:the |today's )?date/i.test(said))

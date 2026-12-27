@@ -138,6 +138,14 @@
     if (body.do === "start") return said ? newJob({ title: firstLine(said), folder: "~/projects/platform", prompt: said, writes: body.writes }) : refuse("Paste the prompt first");
     if (body.do === "sections") return { sections: SECTIONS };
     if (body.do === "studio") return said.length < 8 ? refuse("Say in a sentence what you want to build") : newJob({ title: body.name || firstLine(said), folder: `~/projects/studio/${body.name || "idea"}`, prompt: said, studio: body.section || "other" });
+    if (body.do === "crew") return { crew: [...jobs.values()].filter((one) => one.agents && one.state === "working").flatMap((one) => one.agents.map((agent) => ({ agent, what: one.title, job: one.id }))) };
+    if (body.do === "screen") refuse("This works on the laptop's own desktop");
+    if (body.do === "place") {
+      if (said.length < 6) refuse("Say what the team should do");
+      const made = newJob({ title: firstLine(said), folder: "~/projects/eyado-team/demo", prompt: said, studio: "other" });
+      jobs.get(made.id).agents = body.agents;
+      return made;
+    }
     if (body.do === "team") return newJob({ title: "Test of the 21 agents", folder: "~/projects/eyado-team", prompt: "Give every agent a small task and see who answers.", studio: "other" });
     if (["code", "run", "antigravity", "publish", "site"].includes(body.do)) refuse();
     if (body.do === "list") return { jobs: [...jobs.values()].reverse().map(({ log, open, waiting, ...facts }) => facts), projects: ["platform", "eyado-agent", "abilityhire"].map((name) => ({ name, path: `~/projects/${name}` })) };

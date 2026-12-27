@@ -10,11 +10,12 @@ import { setupDive } from "./dive.js";
 import { copyButton, markdown } from "./markdown.js";
 import { setupTasks } from "./tasks.js";
 import { isStop, understand } from "./commands.js";
-import { unmarked, setupSpeaker } from "./speaker.js";
+import { sentences, unmarked, setupSpeaker } from "./speaker.js";
 import { OPENINGS } from "./hall.js";
 import { setupEyes } from "./eyes.js";
 import { setupSnap } from "./snap.js";
 import { setupTeam } from "./team.js";
+import { setupOffice } from "./office.js";
 import { setupLive } from "./live.js";
 
 const USUAL_GESTURES = {
@@ -49,6 +50,7 @@ const SIGNS = {
   Open_Palm: "✋",
 };
 const LABELS = {
+  number: "My number",
   chats: "Chats",
   services: "Connections",
   settings: "Settings",
@@ -77,6 +79,7 @@ const LABELS = {
 const DOCK = [
   "chats",
   "studio",
+  "number",
   "tasks",
   "camera",
   "mirror",
@@ -91,6 +94,7 @@ const DOCK = [
   "terminal",
 ];
 const INSIDE = {
+  number: ["number"],
   chats: ["chats"],
   services: ["services"],
   settings: ["settings"],
@@ -140,9 +144,19 @@ const ICONS = {
   n8n: '<rect x="3" y="9.5" width="5" height="5" rx="1.2"/><rect x="16" y="4" width="5" height="5" rx="1.2"/><rect x="16" y="15" width="5" height="5" rx="1.2"/><path d="M8 12h4M16 6.5h-4v11h4"/>',
   terminal: '<rect x="3" y="4.5" width="18" height="15" rx="2"/><path d="M7 9.5l3 2.7-3 2.8M12.5 15H17"/>',
   voice: '<rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5.5 11.5a6.5 6.5 0 0013 0M12 18v3"/>',
+  clients:
+    '<path d="M12 21s-6.500-6.200-6.500-11.200a6.500 6.500 0 0113 0C18.500 14.800 12 21 12 21z"/><circle cx="12" cy="9.800" r="2.300"/>',
+  number: '<rect x="7" y="3" width="10" height="18" rx="2"/><path d="M10 14.500l1.600 1.600 2.900-3.300M11 6h2"/>',
+  office:
+    '<circle cx="12" cy="6.500" r="2.800"/><path d="M7 19v-3.500a5 5 0 0110 0V19"/><circle cx="5" cy="9" r="1.900"/><circle cx="19" cy="9" r="1.900"/><path d="M2 18v-2.500a3.200 3.200 0 013.800-3.100M22 18v-2.500a3.200 3.200 0 00-3.800-3.100"/>',
   language: '<circle cx="12" cy="12" r="8.5"/><path d="M3.5 12h17M12 3.5c5 5 5 12 0 17M12 3.5c-5 5-5 12 0 17"/>',
 };
 const WORDS = [
+  [
+    /^(?:(?:افتح|ورجيني|open|show)\s+)?(?:ال)?(?:زبائن|زباين|عملاء|محلات)(?: (?:حواليي|حوالي|القريبين|القريبة))?$|^(?:open |show )?customers(?: around me)?$/i,
+    "clients",
+  ],
+  [/^(?:(?:افتح|افحص|شوف|open|check)\s+)?(?:رقمي|حسابات رقمي|my number)$/i, "number"],
   [
     /^(?:open |افتح |شغ[ّ]?ل )?(?:the |my )?(?:mirror|(?:ال)?مر(?:[آا][ةه]|[آا]ي[ةها])|x-?ray|(?:ال)?[أا]شع[ةه]|(?:ال)?مؤثرات(?: الكاميرا)?|camera effects)$/i,
     "mirror",
@@ -184,7 +198,7 @@ const NAME = /(eyado|eiado|iyado|ayado|hey orion|[إاأ]يادو|عيادو|ي�
 const ASIDE = "\u2063",
   AWAKE = 25000,
   CALLED = 10000;
-const SHAPES = { human: "Human", body: "Body", cloud: "Cloud", agent: "Team" };
+const SHAPES = { human: "Human", body: "Body", cloud: "Cloud", agent: "Core" };
 const VOICES = {
   auto: "By character",
   mohamed: "Mohamed + George",
@@ -504,7 +518,53 @@ function ideas() {
   ];
 }
 
-const dive = setupDive({ element, toast, panels, post, stream, markdown, leave: () => setView("home") });
+// Reads a text aloud for the chapters of the neural network. It tells how long each piece takes, and whether it was heard to the end.
+let reading = null;
+function read(text, onPiece) {
+  hush();
+  if (live.on()) return Promise.resolve(false);
+  return new Promise((done) => {
+    reading = { onPiece, done };
+    speaker.say(text);
+  });
+}
+const dive = setupDive({
+  element,
+  toast,
+  panels,
+  post,
+  stream,
+  markdown,
+  voice: {
+    read,
+    hush: () => {
+      if (reading) {
+        hush();
+        rest();
+      }
+    },
+    prepare: (text) => speaker.prepare(sentences(text)),
+  },
+  leave: () => setView("home"),
+});
+
+// The floor of the team. Whoever stands at his desk answers the next message.
+let atDesk = "";
+const office = setupOffice({
+  element,
+  box: $("office"),
+  toast,
+  post,
+  onPick(id, name) {
+    atDesk = id;
+    if (office?.active())
+      $("ask").placeholder = id ? (language() === "ar" ? `اطلب من ${name}` : `Ask ${name}`) : "Ask Eyado";
+  },
+  onTask: (id) => {
+    taskList.pick(id);
+    panels.open("tasks");
+  },
+});
 
 // Speaking
 function show(question, answer) {
@@ -634,7 +694,7 @@ const team = setupTeam({
   box: $("team"),
   list: $("check"),
   onPick(id, label) {
-    $("ask").placeholder = id ? `اطلب من ${label}` : "اسأل Eyado";
+    $("ask").placeholder = id ? (language() === "ar" ? `اطلب من ${label}` : `Ask ${label}`) : "Ask Eyado";
     if (id) $("ask").focus();
   },
   onAsk: (question) => ask(question),
@@ -785,12 +845,15 @@ const speaker = setupSpeaker({
     }
     return null;
   },
-  onStart() {
+  onStart(text, seconds) {
+    reading?.onPiece(text, seconds);
     if (!speaking && listening) voice.abort(); // listening starts again with the sound of his own voice taken out
     speaking = true;
     setMode("speaking");
   },
   onEnd() {
+    reading?.done(true);
+    reading = null;
     speaking = greeting = false;
     if (staysAwake) awakeUntil = Date.now() + AWAKE;
     staysAwake = true;
@@ -874,6 +937,8 @@ function hush() {
   const talked = speaking;
   spokenTurn += 1;
   speaker.stop();
+  reading?.done(false);
+  reading = null;
   speaking = false;
   if (talked && listening) voice.abort();
 }
@@ -911,17 +976,21 @@ async function ask(text, { picture = "", aloud = false, live: spoken = false } =
   }
   let result = "";
   const mine = spoken ? -1 : spokenTurn,
-    agent = team.picked();
+    onFloor = document.body.dataset.view === "office" && Boolean(atDesk),
+    agent = onFloor ? atDesk : team.picked();
   if (agent) {
     team.light(agent, 60000);
+    office.light(agent, 90000);
     team.pick("");
   }
   let over;
   asking = new Promise((done) => {
     over = done;
   });
-  setView("home");
-  openChat();
+  if (!onFloor) {
+    setView("home");
+    openChat();
+  }
   setMode("thinking");
   if (picture) window.orb.scan();
   const turn = addTurn(text, picture);
@@ -937,8 +1006,17 @@ async function ask(text, { picture = "", aloud = false, live: spoken = false } =
         doingNow = event.doing;
         if (!speaking) setMode("thinking");
       }
-      if (event.agent) team.light(event.agent);
-      if (event.ask) turn.permit(event.ask);
+      if (event.agent) {
+        team.light(event.agent);
+        office.light(event.agent);
+      }
+      if (event.ask) {
+        if (onFloor) {
+          setView("home");
+          openChat();
+        }
+        turn.permit(event.ask);
+      }
       if (event.asked) turn.settled(event.asked);
       if (event.text) {
         answer = event.text;
@@ -981,6 +1059,7 @@ async function ask(text, { picture = "", aloud = false, live: spoken = false } =
   } finally {
     $("stop").hidden = true;
     if (agent) team.light(agent, 800);
+    if (onFloor) office.answered(agent, unmarked(result || ""));
     asking = null;
     over();
   }
@@ -1033,6 +1112,51 @@ async function buildSite(wish) {
   }
 }
 
+// Work on his own screen. He watches it, and one word stops it.
+let driving = "";
+async function driveScreen(wish, aloud) {
+  const jobs = async (facts) => (await post("/jobs", facts)).result,
+    ar = language() === "ar";
+  let id;
+  try {
+    ({ id } = await jobs({ do: "screen", prompt: wish, language: language() }));
+  } catch (error) {
+    show(wish, error.message);
+    if (aloud) speak(error.message);
+    return error.message;
+  }
+  driving = id;
+  $("driving").hidden = false;
+  if (aloud) speak(ar ? "تمام، شاشتك معي" : "I have your screen");
+  toast("GNOME asks once whether Eyado may use the screen. Press Share");
+  let said = "",
+    next = 0,
+    waits = "",
+    state = "working";
+  while (["working", "waiting"].includes(state)) {
+    await new Promise((done) => setTimeout(done, 700));
+    const now = await jobs({ do: "read", id, since: next }).catch(() => null);
+    if (!now) break;
+    ({ next, state } = now);
+    for (const entry of now.log) {
+      if (entry.kind === "says") said = entry.text;
+      if (entry.kind === "asks") {
+        waits = entry.id;
+        taskList.pick(id);
+        panels.open("tasks");
+        speak(ar ? "في خطوة بتستنى موافقتك" : "A step waits for your yes");
+      }
+    }
+    $("drivingNow").textContent =
+      now.now || now.live || (waits && state === "waiting" ? "Waiting for you" : "Working on your screen");
+  }
+  driving = "";
+  $("driving").hidden = true;
+  show(wish, said || "It stopped before it was done");
+  if (said) speak(said);
+  return said;
+}
+
 // What he says or types: the quick things happen at once, and the rest goes to Claude.
 async function act(request, { aloud = false, picture = "", aside = false, live: spoken = false } = {}) {
   if (picture) return ask(request, { picture, aloud, live: spoken });
@@ -1045,6 +1169,15 @@ async function act(request, { aloud = false, picture = "", aside = false, live: 
     else if (!spoken) rest();
     return words;
   };
+  const order = office.say(request),
+    floor =
+      /^(?:(?:افتح|ورجيني|فرجيني|show me|show|open)\s+)?(?:ال|the )?(?:فريق|شخصيات|طابق)(?: الفريق)?$|^(?:(?:show me|show|open)\s+)?(?:the |my )?(?:team|characters)$/i.test(
+        request.trim(),
+      );
+  if (order || floor) {
+    if (!office.active()) setView("office");
+    return answer(order || (inArabic ? "هذا فريقك" : "Here is your team"));
+  }
   const word = WORDS.find(([pattern]) => pattern.test(plan?.do === "open" ? plan.name : request));
   if (
     word &&
@@ -1072,7 +1205,9 @@ async function act(request, { aloud = false, picture = "", aside = false, live: 
   }
   if (!plan) return ask(request, { aloud, live: spoken });
   try {
+    if (plan.do === "control") return driveScreen(plan.wish, aloud && !spoken);
     if (plan.do === "stop") {
+      if (driving) post("/jobs", { do: "stop", id: driving }).catch(() => {});
       hush();
       $("live").textContent = "";
       rest();
@@ -1267,7 +1402,8 @@ if (voice) {
       }, wait);
     };
     // "وقف" works at any moment, before the sentence is even finished.
-    if ((speaking || asking) && (isStop(request) || isStop(last)) && !(speaking && isEcho(last))) return soon("وقف", 0);
+    if ((speaking || asking || driving) && (isStop(request) || isStop(last)) && !(speaking && isEcho(last)))
+      return soon("وقف", 0);
     if (speaking && (isEcho(text) || (!greeting && !called && !clear(understand(request))))) return;
     const plan = understand(request),
       awake = called || Date.now() < awakeUntil;
@@ -1491,15 +1627,18 @@ const light = (id, up) => {
 
 function setView(view) {
   mirror.show(false);
+  dive.close();
   document.body.classList.remove("focus");
   document.body.dataset.view = view;
+  office.run(view === "office");
+  if (view !== "office" && !team.picked()) $("ask").placeholder = "Ask Eyado";
   if (view === "dive") {
     network.refresh();
     dive.enter();
   }
   panels.close();
   if (view === "network") network.refresh();
-  for (const name of ["home", "network", "map"])
+  for (const name of ["home", "network", "office", "map"])
     $(`dock-${name}`)?.setAttribute("aria-pressed", name === view || (name === "network" && view === "dive"));
 }
 
@@ -1541,10 +1680,8 @@ function showGestures() {
 
 function setupDock(actions) {
   dockButton("home", "Eyado", () => setView("home"));
-  dockButton("network", "Network", () => {
-    setView("dive");
-    dive.shape("network");
-  });
+  dockButton("network", "Network", () => setView("dive"));
+  dockButton("office", "Team", () => setView("office"));
   dockButton("map", "Projects", () => setView("map"));
   for (const action of DOCK.filter((name) => INSIDE[name] || name === "mirror" || actions.includes(name)))
     dockButton(action, LABELS[action], () => run(action === "lab" ? "rag" : action));
@@ -1966,6 +2103,7 @@ const touch = setupTouch({
   },
 });
 $("touch").setAttribute("aria-pressed", touch.active());
+$("letGo").addEventListener("click", () => driving && post("/jobs", { do: "stop", id: driving }).catch(() => {}));
 $("touch").addEventListener("click", () => touch.set(!touch.active()));
 
 // The mirror: the camera picture with effects that his hands work.
@@ -2195,7 +2333,7 @@ function lookAtPicture(now) {
       now,
     );
   }
-  const touching = touch.active() && !dive.active();
+  const touching = touch.active() && !dive.steered();
   if (!touching || !lastFaces || now - faceAt > 200) {
     lastFaces = face.detectForVideo(video, now);
     faceAt = now;
@@ -2225,7 +2363,7 @@ function lookAtPicture(now) {
   const best = found.gestures[0]?.[0],
     name = best && best.score > 0.5 && best.categoryName !== "None" ? best.categoryName : "";
   followFace(faces.facialTransformationMatrixes?.length ? headPose(faces.facialTransformationMatrixes[0]) : null, now);
-  if (dive.active()) showSteering(dive.hand(found.landmarks[0], name, now));
+  if (dive.steered() || (dive.active() && !touching)) showSteering(dive.hand(found.landmarks[0], name, now));
   else if (touching) {
     const said = touch.look(found.landmarks, now),
       sign = found.landmarks.length === 1 && CLEAR_SIGNS.includes(name) ? name : "",

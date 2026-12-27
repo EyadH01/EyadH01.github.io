@@ -158,7 +158,7 @@ export function setupSpeaker({ fetchSound, onStart, onEnd, onMissing }) {
       loud.connect(hall.input);
       source.connect(loud);
       hall.wake();
-      onStart(line.text);
+      onStart(line.text, heard.duration / (values.rate / 100));
       source.start();
       measure(mine);
       return;

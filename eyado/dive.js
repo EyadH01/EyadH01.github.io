@@ -3,6 +3,7 @@ import { followHand, handShape } from "./hands.js";
 import { LAYERS, Network, features, macroF1, makeSpirals } from "./learning.js";
 import { CENTER, GAP, LEVELS, SHAPES, createDrawing, grow, limit, minus, placeOf, size } from "./neurons.js";
 import { setupBench } from "./bench.js";
+import { setupScratch } from "./scratch.js";
 import { slider, tick, values } from "./settings.js";
 
 const EYE = 3.2,
@@ -26,7 +27,8 @@ const KEYS = {
   ShiftLeft: "fast",
   ShiftRight: "fast",
 };
-const SHAPE_NAMES = { network: "Network", space: "Space", sea: "Sea" },
+const KEPT_SHAPE = "eyado-network-shape",
+  SHAPE_NAMES = { brain: "Brain", network: "Network", space: "Space", sea: "Sea" },
   SAMPLE_COLORS = ["#ffb784", "#8fc4ff", "#c9baff"],
   REGION_COLORS = ["#43302f", "#1c3a70", "#33305f"];
 const HELP = {
@@ -60,7 +62,7 @@ const HELP = {
   ],
 };
 
-export function setupDive({ element, toast, panels, post, stream, markdown, leave }) {
+export function setupDive({ element, toast, panels, post, stream, markdown, voice, leave }) {
   const box = document.getElementById("dive"),
     canvas = element("canvas", ""),
     names = element("div", "", "names"),
@@ -122,6 +124,14 @@ export function setupDive({ element, toast, panels, post, stream, markdown, leav
     !document.body.classList.contains("focus") &&
     document.getElementById("panel").hidden &&
     document.getElementById("task").hidden;
+  const scratch = setupScratch({
+    element,
+    toast,
+    voice,
+    onStory: (open) => document.body.classList.toggle("in-story", open),
+  });
+  const inBrain = () => form.shape === "brain",
+    steered = () => active() && !inBrain();
   const bench = setupBench({
     element,
     toast,
@@ -198,7 +208,12 @@ export function setupDive({ element, toast, panels, post, stream, markdown, leav
 
   // Shapes
   function setShape(shape) {
-    if (shape !== form.shape) {
+    if (inBrain() && shape !== "brain") {
+      scratch.close();
+      form.shape = "network";
+    }
+    if (shape === "brain") form.shape = shape;
+    else if (shape !== form.shape) {
       const share = form.turning,
         now = form.before.map((value, k) => value + (form.after[k] - value) * share);
       Object.assign(form, {
@@ -209,12 +224,13 @@ export function setupDive({ element, toast, panels, post, stream, markdown, leav
       });
     }
     try {
-      localStorage.setItem("eyado-lab-shape", shape);
+      localStorage.setItem(KEPT_SHAPE, shape);
     } catch {
       /* storage can be blocked */
     }
     touring = false;
-    if (shape === "sea") {
+    if (shape === "brain") mode = "orbit";
+    else if (shape === "sea") {
       mode = "swim";
       trip = { to: [0, -GAP * 0 + 8, 50], down: -0.01 };
     } else {
@@ -224,7 +240,7 @@ export function setupDive({ element, toast, panels, post, stream, markdown, leav
   }
 
   function whole() {
-    if (form.shape === "sea") return setShape("network");
+    if (form.shape === "sea" || inBrain()) return setShape("network");
     mode = "orbit";
     trip = null;
     Object.assign(view, {
@@ -729,15 +745,16 @@ export function setupDive({ element, toast, panels, post, stream, markdown, leav
     );
     tuner.hidden = true;
     buildLesson();
-    box.replaceChildren(canvas, names, gauge, bar, help, note, lesson, tuner, card, bench.element);
+    box.replaceChildren(canvas, names, gauge, scratch.element, bar, help, note, lesson, tuner, card, bench.element);
     card.hidden = true;
-    let wanted = "network";
+    let wanted = "brain";
     try {
-      wanted = localStorage.getItem("eyado-lab-shape") || wanted;
+      wanted = localStorage.getItem(KEPT_SHAPE) || wanted;
     } catch {
       /* storage can be blocked */
     }
-    if (wanted !== "network" && SHAPE_NAMES[wanted]) {
+    if (wanted === "brain") form.shape = wanted;
+    else if (wanted !== "network" && SHAPE_NAMES[wanted]) {
       setShape(wanted);
       form.before = form.after;
       form.turning = 1;
@@ -820,7 +837,7 @@ export function setupDive({ element, toast, panels, post, stream, markdown, leav
     );
     document.addEventListener("keydown", (event) => {
       if (
-        !active() ||
+        !steered() ||
         event.ctrlKey ||
         event.metaKey ||
         event.altKey ||
@@ -859,7 +876,8 @@ export function setupDive({ element, toast, panels, post, stream, markdown, leav
       h = box.clientHeight,
       passed = Math.min(0.05, spent / 1000);
     last = now;
-    if (!active() || !w || !drawing?.ready()) return;
+    scratch.run(active() && inBrain());
+    if (!steered() || !w || !drawing?.ready()) return;
     slow = slow * 0.95 + (spent > 26 ? 0.05 : 0);
     if (slow > 0.7 && sharp > 0.5) {
       sharp -= 0.17;
@@ -919,6 +937,7 @@ export function setupDive({ element, toast, panels, post, stream, markdown, leav
     onDrag() {},
     onHold(name) {
       if (name === "ILoveYou") leave();
+      else if (inBrain()) scratch.signs[name]?.[1]();
       else if (mode === "orbit") nextShape();
       else if (name === "Thumb_Down") diveTo(form.shape === "sea" ? levelNow() + 1 : 0);
       else diveTo(levelNow() - 1);
@@ -926,6 +945,7 @@ export function setupDive({ element, toast, panels, post, stream, markdown, leav
   });
 
   function hand(points21, name, now) {
+    if (inBrain()) return handInBrain(points21, name, now);
     const said =
       mode === "orbit"
         ? { Thumb_Down: "Next shape", ILoveYou: "Leave" }
@@ -990,6 +1010,16 @@ export function setupDive({ element, toast, panels, post, stream, markdown, leav
     return shape ? { hud: "Hand seen, open your palm to move" } : { hud: "No hand in the picture" };
   }
 
+  function handInBrain(points21, name, now) {
+    const shape = points21 ? handShape(points21) : null,
+      sign = scratch.signs[name] || name === "ILoveYou" ? name : "",
+      look = held(points21, sign, now);
+    if (sign && look.name) return { sign, said: scratch.signs[sign]?.[0] || "Leave", progress: look.progress };
+    if (!shape?.open) return { hud: shape ? "Hand seen, open your palm to move" : "No hand in the picture" };
+    scratch.hand(shape);
+    return { sign: "Open_Palm", said: "Turn with your hand", progress: 1 };
+  }
+
   // Voice, and the names other parts of Eyado use
   function show(title) {
     const hub = world.hearts.find((node) => node.title === title);
@@ -1004,6 +1034,11 @@ export function setupDive({ element, toast, panels, post, stream, markdown, leav
     showBar();
   };
   function say(request, spoken) {
+    if (/^(ال)?(دماغ|brain)$|من الصفر|from zero/i.test(request)) {
+      setShape("brain");
+      return true;
+    }
+    if (inBrain() && scratch.say(request)) return true;
     const orders = [
       [
         /^(وقف|قف|stop)/i,
@@ -1069,9 +1104,11 @@ export function setupDive({ element, toast, panels, post, stream, markdown, leav
     hand,
     say,
     active,
+    steered,
     bench,
     show,
     shape: setShape,
+    close: scratch.close,
     enter() {
       pressed.clear();
       settle();
@@ -1079,6 +1116,7 @@ export function setupDive({ element, toast, panels, post, stream, markdown, leav
       canvas.focus();
     },
     where: () => ({
+      ...(inBrain() && { story: scratch.where() }),
       at: [...me.at],
       turn: me.turn,
       level: LEVELS[levelNow()].title,
